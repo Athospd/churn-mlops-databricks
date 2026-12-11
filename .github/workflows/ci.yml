@@ -43,3 +43,6 @@ jobs:
       - run: databricks bundle deploy -t "$TARGET"
       - run: databricks bundle run churn_pipeline -t "$TARGET"
       - run: databricks bundle run churn_daily -t "$TARGET"
+      # Free Edition allows few serving endpoints: staging only proves serving works, then frees its slot.
+      - if: always() && env.TARGET == 'staging'
+        run: databricks serving-endpoints delete churn-staging || true
