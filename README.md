@@ -20,7 +20,17 @@ Next: CI/CD with GitHub Actions to staging and prod, daily batch scoring and dri
 
 Data: [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) (CC BY 4.0), real invoices from a UK online retailer, 2009-2011. Churn = no order in the next 90 days. `scripts/replay.py` uploads it as daily files to imitate data arriving over time.
 
+## Run it
 
+Needs a Databricks workspace (Free Edition works) and the Databricks CLI logged in.
+
+```sh
+# catalogs churn_dev / churn_staging / churn_prod with schemas bronze, silver, gold, ml and volume bronze.landing
+python scripts/replay.py --xlsx path/to/online_retail_II.xlsx --until 2011-09-30 --target dev
+databricks bundle deploy
+databricks bundle run churn_pipeline
+pytest tests   # local, needs pyspark and Java
+```
 
 ## Layout
 
