@@ -42,3 +42,4 @@ jobs:
       - run: databricks bundle validate -t "$TARGET"
       - run: databricks bundle deploy -t "$TARGET"
       - run: databricks bundle run churn_pipeline -t "$TARGET"
+      - run: databricks bundle run churn_daily -t "$TARGET"

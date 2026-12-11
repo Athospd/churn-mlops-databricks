@@ -8,11 +8,15 @@ variables:
   endpoint:
     description: Model Serving endpoint name
     default: churn-${bundle.target}
+  schedule:
+    description: UNPAUSED to run on schedule (Free Edition quota is small)
+    default: PAUSED
 
 resources:
   jobs:
     churn_pipeline:
       name: churn-pipeline-${bundle.target}
+      schedule: {quartz_cron_expression: "0 0 3 ? * SUN", timezone_id: UTC, pause_status: "${var.schedule}"}
       tasks:
         - task_key: ingest
           environment_key: default
@@ -73,6 +77,18 @@ resources:
               - databricks-sdk
               - numpy
               - scikit-learn
+
+    churn_daily:
+      name: churn-daily-${bundle.target}
+      schedule: {quartz_cron_expression: "0 0 2 * * ?", timezone_id: UTC, pause_status: "${var.schedule}"}
+      environments: [{environment_key: default, spec: {client: "3", dependencies: [databricks-feature-engineering, lightgbm, mlflow>=3, databricks-sdk, scikit-learn]}}]
+      tasks:
+        - {task_key: ingest, environment_key: default, spark_python_task: {python_file: src/ingest.py, parameters: ["${var.catalog}"]}}
+        - {task_key: check_silver, depends_on: [{task_key: ingest}], environment_key: default, spark_python_task: {python_file: src/checks.py, parameters: ["${var.catalog}", silver]}}
+        - {task_key: features, depends_on: [{task_key: check_silver}], environment_key: default, spark_python_task: {python_file: src/features.py, parameters: ["${var.catalog}"]}}
+        - {task_key: check_gold, depends_on: [{task_key: features}], environment_key: default, spark_python_task: {python_file: src/checks.py, parameters: ["${var.catalog}", gold]}}
+        - {task_key: score, depends_on: [{task_key: check_gold}], environment_key: default, spark_python_task: {python_file: src/score.py, parameters: ["${var.catalog}"]}}
+        - {task_key: monitor, depends_on: [{task_key: score}], environment_key: default, spark_python_task: {python_file: src/monitor.py, parameters: ["${var.catalog}"]}}
 
 targets:
   dev:
