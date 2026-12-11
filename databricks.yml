@@ -5,6 +5,9 @@ variables:
   catalog:
     description: Unity Catalog catalog for this environment
     default: churn_dev
+  endpoint:
+    description: Model Serving endpoint name
+    default: churn-${bundle.target}
 
 resources:
   jobs:
@@ -16,14 +19,26 @@ resources:
           spark_python_task:
             python_file: src/ingest.py
             parameters: ["${var.catalog}"]
-        - task_key: features
+        - task_key: check_silver
           depends_on: [{task_key: ingest}]
+          environment_key: default
+          spark_python_task:
+            python_file: src/checks.py
+            parameters: ["${var.catalog}", "silver"]
+        - task_key: features
+          depends_on: [{task_key: check_silver}]
           environment_key: default
           spark_python_task:
             python_file: src/features.py
             parameters: ["${var.catalog}"]
-        - task_key: train
+        - task_key: check_gold
           depends_on: [{task_key: features}]
+          environment_key: default
+          spark_python_task:
+            python_file: src/checks.py
+            parameters: ["${var.catalog}", "gold"]
+        - task_key: train
+          depends_on: [{task_key: check_gold}]
           environment_key: default
           spark_python_task:
             python_file: src/train.py
@@ -34,6 +49,18 @@ resources:
           spark_python_task:
             python_file: src/validate.py
             parameters: ["${var.catalog}"]
+        - task_key: serve
+          depends_on: [{task_key: validate}]
+          environment_key: default
+          spark_python_task:
+            python_file: src/serve.py
+            parameters: ["${var.catalog}", "${var.endpoint}"]
+        - task_key: load_test
+          depends_on: [{task_key: serve}]
+          environment_key: default
+          spark_python_task:
+            python_file: src/load_test.py
+            parameters: ["${var.catalog}", "${var.endpoint}"]
       environments:
         - environment_key: default
           spec:
@@ -43,6 +70,8 @@ resources:
               - lightgbm
               - mlflow>=3
               - optuna
+              - databricks-sdk
+              - numpy
               - scikit-learn
 
 targets:
