@@ -1,0 +1,60 @@
+bundle:
+  name: churn-mlops
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for this environment
+    default: churn_dev
+
+resources:
+  jobs:
+    churn_pipeline:
+      name: churn-pipeline-${bundle.target}
+      tasks:
+        - task_key: ingest
+          environment_key: default
+          spark_python_task:
+            python_file: src/ingest.py
+            parameters: ["${var.catalog}"]
+        - task_key: features
+          depends_on: [{task_key: ingest}]
+          environment_key: default
+          spark_python_task:
+            python_file: src/features.py
+            parameters: ["${var.catalog}"]
+        - task_key: train
+          depends_on: [{task_key: features}]
+          environment_key: default
+          spark_python_task:
+            python_file: src/train.py
+            parameters: ["${var.catalog}"]
+      environments:
+        - environment_key: default
+          spec:
+            client: "3"
+            dependencies:
+              - databricks-feature-engineering
+              - lightgbm
+              - mlflow>=3
+              - scikit-learn
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://dbc-9aa590a4-36f0.cloud.databricks.com
+    variables:
+      catalog: churn_dev
+  staging:
+    workspace:
+      host: https://dbc-9aa590a4-36f0.cloud.databricks.com
+    variables:
+      catalog: churn_staging
+  prod:
+    mode: production
+    workspace:
+      host: https://dbc-9aa590a4-36f0.cloud.databricks.com
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: churn_prod

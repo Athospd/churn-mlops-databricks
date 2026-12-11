@@ -3,7 +3,11 @@
 An end-to-end MLOps project on Databricks: raw event files to a churn model served by a REST API,
 with tests, CI/CD and monitoring. Built alongside the video "MLOps 101 on Databricks".
 
-**Status: in progress.** Platform checks done on Databricks Free Edition (see `scratch/`); the pipeline comes next.
+**Status: in progress.** Working today, in the dev catalog: Auto Loader ingest -> silver -> monthly feature table (point-in-time) -> LightGBM tracked in MLflow -> registered in Unity Catalog as `champion`. Validation AUC 0.797 vs 0.744 for a recency-only baseline (last 3 labelled months).
+
+Data: [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) (CC BY 4.0), real invoices from a UK online retailer, 2009-2011. Churn = no order in the next 90 days. `scripts/replay.py` uploads it as daily files to imitate data arriving over time.
+
+
 
 ## Planned layout
 
