@@ -28,6 +28,12 @@ resources:
           spark_python_task:
             python_file: src/train.py
             parameters: ["${var.catalog}"]
+        - task_key: validate
+          depends_on: [{task_key: train}]
+          environment_key: default
+          spark_python_task:
+            python_file: src/validate.py
+            parameters: ["${var.catalog}"]
       environments:
         - environment_key: default
           spec:
@@ -36,6 +42,7 @@ resources:
               - databricks-feature-engineering
               - lightgbm
               - mlflow>=3
+              - optuna
               - scikit-learn
 
 targets:
