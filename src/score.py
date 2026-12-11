@@ -3,7 +3,7 @@
 Rows are appended to {catalog}.gold.churn_predictions with the model version, so the monitor can follow
 predictions over time and, 90 days later, join the real outcome. Re-scoring a snapshot replaces its rows.
 
-Usage (as a job task): score.py <catalog>
+Usage (as a job task): score.py <catalog> [YYYY-MM-DD,...]  (dates = backfill those snapshots; default latest)
 """
 import sys
 
@@ -19,8 +19,8 @@ OUT = f"{cat}.gold.churn_predictions"
 
 version = MlflowClient(registry_uri="databricks-uc").get_model_version_by_alias(MODEL, "champion").version
 features = spark.table(f"{cat}.gold.customer_features")
-latest = features.agg(F.max("snapshot_date")).first()[0]
-keys = features.where(F.col("snapshot_date") == latest).select("customer_id", "snapshot_date")
+dates = sys.argv[2].split(",") if len(sys.argv) > 2 else [str(features.agg(F.max("snapshot_date")).first()[0])]
+keys = features.where(F.col("snapshot_date").isin(dates)).select("customer_id", "snapshot_date")
 
 scored = (FeatureEngineeringClient()
           .score_batch(model_uri=f"models:/{MODEL}/{version}", df=keys, result_type="double")
@@ -29,6 +29,6 @@ scored = (FeatureEngineeringClient()
                   F.lit(int(version)).alias("model_version"), F.current_timestamp().alias("scored_at")))
 
 if spark.catalog.tableExists(OUT):
-    spark.sql(f"DELETE FROM {OUT} WHERE snapshot_date = DATE'{latest}'")
+    spark.sql(f"DELETE FROM {OUT} WHERE snapshot_date IN ({','.join(f"DATE'{d}'" for d in dates)})")
 scored.write.mode("append").option("mergeSchema", "true").saveAsTable(OUT)
-print(f"scored {keys.count()} customers at snapshot {latest} with v{version}")
+print(f"scored {keys.count()} customers at snapshots {dates} with v{version}")
