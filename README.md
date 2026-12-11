@@ -16,7 +16,9 @@ ingest (Auto Loader) -> check silver -> features (point-in-time) -> check gold
 | Validation AUC, last 3 labelled months | 0.803 (recency-only baseline: 0.744) |
 | Endpoint latency, 300 requests, 4 concurrent | p50 30 ms, p95 60 ms, p99 101 ms |
 
-Next: CI/CD with GitHub Actions to staging and prod, daily batch scoring and drift monitoring.
+CI/CD: a pull request runs the unit tests, then deploys and runs the bundle in staging; a merge to `main` does the same in prod (`.github/workflows/ci.yml`, service-principal auth).
+
+Next: daily batch scoring and drift monitoring.
 
 Data: [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) (CC BY 4.0), real invoices from a UK online retailer, 2009-2011. Churn = no order in the next 90 days. `scripts/replay.py` uploads it as daily files to imitate data arriving over time.
 
