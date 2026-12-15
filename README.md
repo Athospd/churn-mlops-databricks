@@ -48,7 +48,7 @@ pytest tests   # local, needs pyspark and Java
 | Path | What |
 |---|---|
 | `databricks.yml` | Asset Bundle: jobs, pipeline, experiment, endpoint; targets `dev`, `staging`, `prod` |
-| `src/ingest.py` | Auto Loader into bronze, then silver and gold (Unity Catalog, one catalog per environment) |
+| `src/ingest.py` | Bronze: Auto Loader reads only the new CSVs in the `bronze/landing` volume into `bronze.invoices`, keeping each row's source file and load time. Silver (`silver.invoice_lines`): typed columns, rows without a customer dropped, duplicate lines removed, returns flagged (invoices starting with `C`), line amount added. Gold is built by `features.py` |
 | `src/features.py`, `src/churn_sql.py` | Feature table with point-in-time lookups |
 | `src/train.py` | LightGBM + Optuna, tracked in MLflow, registered in Unity Catalog |
 | `src/checks.py` | Data checks between layers; a failed check stops the job |
